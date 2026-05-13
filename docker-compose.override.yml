@@ -1,0 +1,13 @@
+# Docker Compose Override for Development
+# This file is automatically merged with docker-compose.yml when using docker-compose up
+version: '3.9'
+
+services:
+  web:
+    # Use Django development server instead of Gunicorn in development
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    environment:
+      DEBUG: "True"
+

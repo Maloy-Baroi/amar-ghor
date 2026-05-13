@@ -1,0 +1,43 @@
+# Production Docker Compose Configuration
+# Use this file for production deployments with: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+version: '3.9'
+
+services:
+  web:
+    restart: always
+    # Use Gunicorn with multiple workers for production
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py collectstatic --noinput &&
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 4 --timeout 120 --access-logfile - --error-logfile -"
+    environment:
+      DEBUG: "False"
+    # Remove volume mounts for production (immutable images)
+    volumes:
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+
+  db:
+    restart: always
+    # Use environment variables for better security
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8"
+
+  nginx:
+    restart: always
+    # Add SSL configuration for production
+    ports:
+      - "80:80"
+      - "443:443"
+    # Uncomment and update for SSL:
+    # volumes:
+    #   - ./nginx.prod.conf:/etc/nginx/nginx.conf:ro
+    #   - /etc/letsencrypt/live/yourdomain.com/fullchain.pem:/etc/nginx/ssl/fullchain.pem:ro
+    #   - /etc/letsencrypt/live/yourdomain.com/privkey.pem:/etc/nginx/ssl/privkey.pem:ro
+    #   - static_volume:/app/staticfiles:ro
+    #   - media_volume:/app/media:ro
+
